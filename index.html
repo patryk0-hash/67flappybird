@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Flappy Bird WASD</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #87CEEB;
+      font-family: sans-serif;
+    }
+    canvas {
+      display: block;
+      margin: 0 auto;
+      background-color: #87CEEB;
+    }
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 24px;
+      color: black;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">Score: 0 | Level: 1</div>
+  <canvas id="gameCanvas" width="600" height="400"></canvas>
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Player
+    const player = {
+      x: 100,
+      y: canvas.height/2,
+      width: 20,
+      height: 20,
+      speed: 5
+    };
+
+    // Poles
+    const poles = [];
+    const poleWidth = 30;
+    const gapHeight = 120;
+    let poleSpeed = 2;
+
+    // Game state
+    let score = 0;
+    let level = 1;
+    let gameOver = false;
+
+    // Generate poles
+    function addPole() {
+      const gapY = Math.random() * (canvas.height - gapHeight - 20) + 10;
+      poles.push({x: canvas.width, gapY: gapY, passed: false});
+    }
+
+    setInterval(addPole, 1500); // every 1.5 seconds
+
+    // Controls
+    const keys = {};
+    document.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+    document.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+
+    function update() {
+      if (gameOver) return;
+
+      // Move player
+      if (keys['w']) player.y -= player.speed;
+      if (keys['s']) player.y += player.speed;
+      if (keys['a']) player.x -= player.speed;
+      if (keys['d']) player.x += player.speed;
+
+      // Keep inside canvas
+      if (player.y < 0) player.y = 0;
+      if (player.y + player.height > canvas.height) player.y = canvas.height - player.height;
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+      // Move poles
+      for (let i = 0; i < poles.length; i++) {
+        const p = poles[i];
+        p.x -= poleSpeed;
+
+        // Check collision
+        if (player.x < p.x + poleWidth &&
+            player.x + player.width > p.x &&
+            (player.y < p.gapY || player.y + player.height > p.gapY + gapHeight)) {
+          gameOver = true;
+        }
+
+        // Count score
+        if (!p.passed && p.x + poleWidth < player.x) {
+          p.passed = true;
+          score++;
+          if (score % 5 === 0 && level < 67) level++; // level up every 5 points
+          if (level === 67) {
+            alert("Congrats, you are the 67 kid now!");
+            gameOver = true;
+          }
+        }
+      }
+
+      // Remove off-screen poles
+      while (poles.length && poles[0].x + poleWidth < 0) poles.shift();
+
+      document.getElementById('score').textContent = `Score: ${score} | Level: ${level}`;
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Draw player
+      ctx.fillStyle = 'red';
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+
+      // Draw poles
+      ctx.fillStyle = 'green';
+      for (const p of poles) {
+        // Top pole
+        ctx.fillRect(p.x, 0, poleWidth, p.gapY);
+        // Bottom pole
+        ctx.fillRect(p.x, p.gapY + gapHeight, poleWidth, canvas.height - p.gapY - gapHeight);
+      }
+    }
+
+    function gameLoop() {
+      update();
+      draw();
+      if (!gameOver) requestAnimationFrame(gameLoop);
+    }
+
+    gameLoop();
+  </script>
+</body>
+</html>
